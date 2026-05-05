@@ -1,0 +1,106 @@
+# ───────────────────────────────────────────────
+#  NexusChat — .gitignore
+# ───────────────────────────────────────────────
+
+# ── Maven build output ──────────────────────────
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Maven wrapper (keep if used)
+.mvn/
+
+# ── Java ────────────────────────────────────────
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.zip
+*.tar.gz
+*.rar
+
+# JVM crash logs
+hs_err_pid*
+replay_pid*
+
+# ── IDEs ────────────────────────────────────────
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# Eclipse
+.project
+.classpath
+.settings/
+bin/
+*.launch
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# NetBeans
+nbproject/
+nbbuild/
+nbdist/
+nb-configuration.xml
+
+# ── Operating Systems ───────────────────────────
+
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+.AppleDouble
+.LSOverride
+Icon
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+*~
+
+# ── Logs ────────────────────────────────────────
+*.log
+logs/
+log/
+
+# ── Environment & Secrets ───────────────────────
+.env
+.env.*
+*.properties.local
+secrets/
+
+# ── Runtime / Temp ──────────────────────────────
+*.tmp
+*.temp
+*.swp
+*.swo
+tmp/
+temp/
+
+# ── JavaFX / jpackage output ────────────────────
+*.app/
+*.dmg
+*.exe
+*.msi
+*.pkg
+dist/
+
+# ── Dependency cache (keep Maven local repo out) ─
+# (your ~/.m2 is already outside the project, so nothing needed here)
