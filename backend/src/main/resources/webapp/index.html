@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>NexusChat</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0b14;--s1:#12141f;--s2:#1a1d2e;--s3:#222640;
+  --border:#2d3154;--accent:#7c6bff;--a2:#b39dff;
+  --glow:rgba(124,107,255,.3);--green:#10b981;--red:#f43f5e;
+  --txt:#e2e8f0;--muted:#64748b;--r:12px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--txt);
+  height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+
+/* BG */
+body::before{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 20% 10%,rgba(124,107,255,.08) 0%,transparent 60%),
+             radial-gradient(ellipse 60% 50% at 80% 90%,rgba(179,157,255,.06) 0%,transparent 60%);
+  pointer-events:none}
+
+/* ───── LOBBY ───── */
+#lobby{position:relative;z-index:1;width:440px;padding:16px}
+.card{background:rgba(18,20,31,.9);backdrop-filter:blur(24px);
+  border:1px solid var(--border);border-radius:20px;padding:36px 32px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.brand-icon{width:42px;height:42px;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),var(--a2));
+  display:grid;place-items:center;font-size:18px;
+  box-shadow:0 0 24px var(--glow)}
+.brand-name{font-size:20px;font-weight:700;
+  background:linear-gradient(135deg,#fff 30%,var(--a2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.brand-tag{font-size:10px;color:var(--muted);letter-spacing:.8px;margin-top:1px}
+.lobby-title{font-size:24px;font-weight:700;margin-bottom:4px}
+.lobby-sub{color:var(--muted);font-size:13px;margin-bottom:24px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--muted);
+  letter-spacing:.5px;margin-bottom:6px}
+.field input{width:100%;padding:12px 14px;background:var(--s2);
+  border:1px solid var(--border);border-radius:10px;
+  color:var(--txt);font-size:14px;font-family:inherit;outline:none;
+  transition:border-color .2s,box-shadow .2s}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.field input::placeholder{color:var(--muted)}
+.field input.room-id{text-transform:uppercase;letter-spacing:3px;font-weight:600}
+.btn{width:100%;padding:13px;border:none;border-radius:10px;
+  font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .2s}
+.btn-p{background:linear-gradient(135deg,var(--accent),var(--a2));color:#fff;
+  box-shadow:0 4px 20px var(--glow)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 28px var(--glow)}
+.btn-g{background:var(--s2);border:1px solid var(--border);color:var(--txt);margin-top:8px}
+.btn-g:hover{background:var(--s3)}
+.btn:disabled{opacity:.6;cursor:not-allowed;transform:none!important}
+.sep{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:18px 0}
+.sep::before,.sep::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ───── CHAT SCREEN ───── */
+#app{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg)}
+#app.open{display:flex}
+
+/* Header */
+.hd{height:62px;padding:0 20px;background:rgba(10,11,20,.95);
+  backdrop-filter:blur(16px);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+  box-shadow:0 1px 0 rgba(255,255,255,.03)}
+.hd-left{display:flex;align-items:center;gap:12px}
+.hd-icon{width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--a2));
+  display:grid;place-items:center;font-size:15px;
+  box-shadow:0 0 16px var(--glow);flex-shrink:0}
+.hd-name{font-weight:600;font-size:15px;line-height:1.2}
+.hd-rid{display:inline-flex;align-items:center;gap:5px;margin-top:3px;
+  font-size:11px;color:var(--a2);background:rgba(124,107,255,.12);
+  border:1px solid rgba(124,107,255,.22);border-radius:6px;
+  padding:2px 8px;cursor:pointer;transition:background .2s;user-select:none}
+.hd-rid:hover{background:rgba(124,107,255,.22)}
+.hd-right{display:flex;align-items:center;gap:10px}
+.dot-live{width:8px;height:8px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 8px var(--green);animation:blink 2s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+.btn-leave{padding:7px 14px;font-size:12px;font-weight:500;font-family:inherit;
+  background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.25);
+  color:var(--red);border-radius:8px;cursor:pointer;transition:all .2s}
+.btn-leave:hover{background:rgba(244,63,94,.18)}
+
+/* Messages */
+.msgs{flex:1;overflow-y:auto;padding:16px 20px;
+  display:flex;flex-direction:column;gap:2px}
+.msgs::-webkit-scrollbar{width:4px}
+.msgs::-webkit-scrollbar-thumb{background:var(--s3);border-radius:2px}
+
+/* System notice */
+.notice{text-align:center;padding:10px 0;display:flex;align-items:center;gap:8px;
+  font-size:11px;color:var(--muted)}
+.notice::before,.notice::after{content:'';flex:1;height:1px;background:var(--border)}
+.notice span{background:rgba(124,107,255,.1);border:1px solid rgba(124,107,255,.18);
+  border-radius:20px;padding:3px 10px;color:var(--a2);white-space:nowrap}
+
+/* Message group */
+.grp{display:flex;flex-direction:column;gap:2px;margin:4px 0}
+.grp.me{align-items:flex-end}
+.grp:not(.me){align-items:flex-start}
+.grp-name{font-size:11px;color:var(--muted);margin-bottom:2px;padding:0 4px}
+.grp.me .grp-name{text-align:right;color:var(--a2)}
+
+/* Bubble row (avatar + bubble) */
+.brow{display:flex;align-items:flex-end;gap:8px;max-width:min(70%,520px)}
+.grp.me .brow{flex-direction:row-reverse}
+
+.av{width:28px;height:28px;border-radius:8px;flex-shrink:0;
+  display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+/* hide avatar for consecutive bubbles */
+.av.ghost{visibility:hidden}
+
+.bub{padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.55;
+  word-break:break-word;overflow-wrap:anywhere;width:fit-content}
+.grp:not(.me) .bub{background:var(--s2);border:1px solid var(--border);
+  border-bottom-left-radius:4px}
+.grp.me .bub{background:linear-gradient(135deg,var(--accent),#8b7fff);
+  color:#fff;border-bottom-right-radius:4px;
+  box-shadow:0 2px 16px var(--glow)}
+
+.btime{font-size:10px;color:var(--muted);margin-top:2px;padding:0 4px}
+
+/* Consecutive: round all corners */
+.bub.top{border-radius:16px 16px 16px 4px}
+.bub.mid{border-radius:4px 16px 16px 4px}
+.bub.bot{border-radius:4px 16px 16px 16px}
+.grp.me .bub.top{border-radius:16px 16px 4px 16px}
+.grp.me .bub.mid{border-radius:16px 4px 4px 16px}
+.grp.me .bub.bot{border-radius:16px 4px 16px 16px}
+
+/* Footer */
+.ft{padding:14px 20px;background:rgba(10,11,20,.95);
+  backdrop-filter:blur(16px);border-top:1px solid var(--border);flex-shrink:0}
+.inp-wrap{display:flex;align-items:center;gap:10px;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:14px;padding:6px 6px 6px 16px;
+  transition:border-color .2s,box-shadow .2s}
+.inp-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+#minput{flex:1;background:transparent;border:none;outline:none;
+  color:var(--txt);font-size:14px;font-family:inherit;padding:6px 0}
+#minput::placeholder{color:var(--muted)}
+.send{width:38px;height:38px;border:none;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--a2));
+  color:#fff;cursor:pointer;display:grid;place-items:center;
+  box-shadow:0 2px 10px var(--glow);transition:all .2s;flex-shrink:0}
+.send:hover{transform:scale(1.06)}
+.send:active{transform:scale(.96)}
+.send svg{width:17px;height:17px}
+
+/* Avatar colors */
+.av0{background:#7c6bff}.av1{background:#10b981}.av2{background:#f59e0b}
+.av3{background:#f43f5e}.av4{background:#3b82f6}.av5{background:#ec4899}
+.av6{background:#8b5cf6}.av7{background:#06b6d4}
+
+/* Toast */
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-70px);
+  background:var(--red);color:#fff;padding:10px 18px;border-radius:10px;
+  font-size:13px;font-weight:500;transition:transform .3s;z-index:999;white-space:nowrap}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.toast.ok{background:var(--green)}
+
+/* Copy hint */
+.chint{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);
+  background:rgba(16,185,129,.9);color:#0a0b14;padding:7px 14px;
+  border-radius:8px;font-size:12px;font-weight:600;
+  opacity:0;transition:opacity .25s;pointer-events:none;z-index:100}
+.chint.on{opacity:1}
+
+/* Spinner */
+.sp{width:16px;height:16px;border:2px solid rgba(255,255,255,.25);
+  border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Slide-in animation */
+@keyframes si{from{opacity:0;transform:translateY(6px)}}
+.grp{animation:si .2s ease}
+
+@media(max-width:500px){
+  #lobby{padding:12px}.card{padding:24px 18px}
+  .hd,.ft{padding-left:12px;padding-right:12px}
+  .msgs{padding:12px}
+  .brow{max-width:85%}
+}
+</style>
+</head>
+<body>
+
+<!-- LOBBY -->
+<div id="lobby">
+<div class="card">
+  <div class="brand">
+    <div class="brand-icon">💬</div>
+    <div>
+      <div class="brand-name">NexusChat</div>
+      <div class="brand-tag">REAL-TIME ROOMS</div>
+    </div>
+  </div>
+  <h1 class="lobby-title">Welcome back</h1>
+  <p class="lobby-sub">Enter your name and create or join a room</p>
+
+  <div class="field">
+    <label for="uname">YOUR NAME</label>
+    <input id="uname" type="text" placeholder="e.g. Alex" maxlength="24" autocomplete="off"/>
+  </div>
+  <div class="field">
+    <label for="rname">ROOM NAME <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+    <input id="rname" type="text" placeholder="e.g. Team Standup" maxlength="40" autocomplete="off"/>
+  </div>
+  <button class="btn btn-p" id="cbtn" onclick="createRoom()">✦ &nbsp;Create a Room</button>
+
+  <div class="sep">or join existing</div>
+
+  <div class="field" style="margin-bottom:0">
+    <label for="rid">ROOM ID</label>
+    <input id="rid" type="text" placeholder="A1B2C3D4" maxlength="8"
+           autocomplete="off" class="room-id"/>
+  </div>
+  <button class="btn btn-g" id="jbtn" onclick="joinRoom()">→ &nbsp;Join Room</button>
+</div>
+</div>
+
+<!-- CHAT -->
+<div id="app">
+  <header class="hd">
+    <div class="hd-left">
+      <div class="hd-icon">💬</div>
+      <div>
+        <div class="hd-name" id="hn">Room</div>
+        <div class="hd-rid" id="hrid" onclick="copyId()" title="Copy Room ID">
+          🔗 <span id="hridspan">—</span>
+        </div>
+      </div>
+    </div>
+    <div class="hd-right">
+      <div class="dot-live"></div>
+      <button class="btn-leave" onclick="leaveRoom()">Leave</button>
+    </div>
+  </header>
+
+  <div class="msgs" id="msgs"></div>
+
+  <footer class="ft">
+    <form class="inp-wrap" onsubmit="send(event)">
+      <input type="text" id="minput" placeholder="Message…" maxlength="500" autocomplete="off"/>
+      <button type="submit" class="send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </form>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="chint" id="chint">Copied!</div>
+
+<script>
+const WS = 'ws://' + location.host + '/chat';
+let ws, me, roomId, roomName;
+const colors = {}, COLS = ['av0','av1','av2','av3','av4','av5','av6','av7'];
+let ci = 0;
+// Track last group for grouping consecutive messages
+let lastGrp = null; // {username, el}
+
+function col(u){ if(!colors[u]) colors[u]=COLS[ci++%COLS.length]; return colors[u]; }
+
+function toast(msg, ok=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast'+(ok?' ok':'');
+  requestAnimationFrame(()=>t.classList.add('on'));
+  setTimeout(()=>t.classList.remove('on'),3000);
+}
+function spin(id, txt, on){
+  const b=document.getElementById(id);
+  b.disabled=on;
+  b.innerHTML=on?'<span class="sp"></span>':txt;
+}
+
+function connect(onOpen){
+  if(ws && ws.readyState===WebSocket.OPEN){onOpen();return;}
+  ws=new WebSocket(WS);
+  ws.onopen=onOpen;
+  ws.onmessage=e=>handle(JSON.parse(e.data));
+  ws.onclose=()=>toast('Disconnected');
+  ws.onerror=()=>toast('Cannot connect to server');
+}
+
+function handle(m){
+  switch(m.type){
+    case 'created':
+      roomId=m.roomId; roomName=m.roomName||m.roomId;
+      spin('cbtn','✦ &nbsp;Create a Room',false);
+      openChat(); break;
+    case 'welcome':
+      if(!roomId){roomId=m.roomId;roomName=m.roomName||m.roomId;
+        spin('jbtn','→ &nbsp;Join Room',false); openChat();} break;
+    case 'join':  addNotice('👋 '+m.username+' joined'); break;
+    case 'leave': addNotice('👋 '+m.username+' left');  break;
+    case 'message': addBubble(m.username, m.content, m.username===me); break;
+    case 'error':
+      toast('⚠ '+m.content);
+      spin('cbtn','✦ &nbsp;Create a Room',false);
+      spin('jbtn','→ &nbsp;Join Room',false); break;
+  }
+}
+
+function createRoom(){
+  const u=document.getElementById('uname').value.trim();
+  const r=document.getElementById('rname').value.trim();
+  if(!u){toast('Enter your name first');return;}
+  me=u; spin('cbtn','',true);
+  connect(()=>ws.send(JSON.stringify({type:'create',username:u,roomName:r})));
+}
+function joinRoom(){
+  const u=document.getElementById('uname').value.trim();
+  const r=document.getElementById('rid').value.trim().toUpperCase();
+  if(!u){toast('Enter your name first');return;}
+  if(!r||r.length!==8){toast('Enter a valid 8-character Room ID');return;}
+  me=u; spin('jbtn','',true);
+  connect(()=>ws.send(JSON.stringify({type:'join',username:u,roomId:r})));
+}
+function openChat(){
+  document.getElementById('lobby').style.display='none';
+  document.getElementById('app').classList.add('open');
+  document.getElementById('hn').textContent=roomName;
+  document.getElementById('hridspan').textContent=roomId;
+  document.getElementById('minput').focus();
+  addNotice('🔒 Room: '+esc(roomName)+' · Share the Room ID to invite others');
+}
+function send(e){
+  e.preventDefault();
+  const inp=document.getElementById('minput');
+  const txt=inp.value.trim();
+  if(!txt||!ws||ws.readyState!==WebSocket.OPEN)return;
+  ws.send(JSON.stringify({type:'message',content:txt}));
+  inp.value='';
+}
+function leaveRoom(){
+  if(ws)ws.close();
+  roomId=null;roomName=null;lastGrp=null;
+  document.getElementById('app').classList.remove('open');
+  document.getElementById('lobby').style.display='';
+  document.getElementById('msgs').innerHTML='';
+  spin('cbtn','✦ &nbsp;Create a Room',false);
+  spin('jbtn','→ &nbsp;Join Room',false);
+}
+function copyId(){
+  navigator.clipboard.writeText(roomId).then(()=>{
+    const h=document.getElementById('chint');
+    h.classList.add('on');setTimeout(()=>h.classList.remove('on'),1800);
+  });
+}
+
+function addNotice(txt){
+  lastGrp=null;
+  const msgs=document.getElementById('msgs');
+  const el=document.createElement('div');
+  el.className='notice';
+  el.innerHTML='<span>'+txt+'</span>';
+  msgs.appendChild(el);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function addBubble(username, content, mine){
+  const msgs=document.getElementById('msgs');
+  const time=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const c=col(username);
+  const init=username[0].toUpperCase();
+
+  // Check if we can append to existing group
+  if(lastGrp && lastGrp.username===username){
+    // Add bubble to existing group
+    const grpEl=lastGrp.el;
+    // Mark previous last bubble as 'mid'
+    const prevBubs=grpEl.querySelectorAll('.bub');
+    const prevLast=prevBubs[prevBubs.length-1];
+    prevLast.classList.remove('bot');
+    prevLast.classList.add('mid');
+    // Hide previous avatar's bottom
+    const prevRow=grpEl.querySelectorAll('.brow')[grpEl.querySelectorAll('.brow').length-1];
+    const prevAv=prevRow.querySelector('.av');
+    if(prevAv) prevAv.classList.add('ghost');
+    // Remove prev time
+    const prevTime=grpEl.querySelector('.btime:last-child');
+    if(prevTime) prevTime.remove();
+
+    const row=document.createElement('div');
+    row.className='brow';
+    row.innerHTML=`
+      <div class="av ${c} ghost">${init}</div>
+      <div class="bub bot">${esc(content)}</div>`;
+    grpEl.appendChild(row);
+    const bt=document.createElement('div');
+    bt.className='btime';bt.textContent=time;
+    grpEl.appendChild(bt);
+  } else {
+    // New group
+    const grpEl=document.createElement('div');
+    grpEl.className='grp'+(mine?' me':'');
+    if(!mine){
+      const nm=document.createElement('div');
+      nm.className='grp-name';nm.textContent=username;
+      grpEl.appendChild(nm);
+    }
+    const row=document.createElement('div');
+    row.className='brow';
+    row.innerHTML=`
+      <div class="av ${c}">${init}</div>
+      <div class="bub">${esc(content)}</div>`;
+    grpEl.appendChild(row);
+    const bt=document.createElement('div');
+    bt.className='btime';bt.textContent=time;
+    grpEl.appendChild(bt);
+    msgs.appendChild(grpEl);
+    lastGrp={username,el:grpEl};
+  }
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+document.getElementById('uname').addEventListener('keydown',e=>{if(e.key==='Enter')createRoom()});
+document.getElementById('rid').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+document.getElementById('rid').addEventListener('input',e=>{
+  e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+});
+document.getElementById('minput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(e);}
+});
+</script>
+</body>
+</html>

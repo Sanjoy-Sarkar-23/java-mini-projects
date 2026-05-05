@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>NexusChat – Real-time Rooms</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f1a;
+  --surface:#161929;
+  --surface2:#1e2236;
+  --border:#2a2f4a;
+  --accent:#6c63ff;
+  --accent2:#a78bfa;
+  --accent-glow:rgba(108,99,255,.35);
+  --green:#22d3a5;
+  --red:#ff6b6b;
+  --text:#e2e8f0;
+  --muted:#64748b;
+  --radius:14px;
+}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+/* ── animated BG ── */
+.bg-grid{
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(108,99,255,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(108,99,255,.04) 1px,transparent 1px);
+  background-size:40px 40px;
+  animation:gridShift 20s linear infinite;
+  pointer-events:none;
+}
+@keyframes gridShift{to{background-position:40px 40px}}
+.orb{
+  position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;
+}
+.orb1{width:500px;height:500px;background:rgba(108,99,255,.15);top:-100px;left:-100px}
+.orb2{width:400px;height:400px;background:rgba(167,139,250,.1);bottom:-80px;right:-80px}
+
+/* ── screens ── */
+.screen{
+  position:relative;z-index:1;
+  width:100%;max-width:480px;
+  padding:16px;
+  animation:fadeUp .4s ease both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+.card{
+  background:rgba(22,25,41,.85);
+  backdrop-filter:blur(20px);
+  border:1px solid var(--border);
+  border-radius:24px;
+  padding:40px 36px;
+  box-shadow:0 8px 48px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.03);
+}
+.logo{
+  display:flex;align-items:center;gap:12px;margin-bottom:32px;
+}
+.logo-icon{
+  width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  box-shadow:0 0 20px var(--accent-glow);
+}
+.logo-text{font-size:22px;font-weight:700;
+  background:linear-gradient(135deg,#fff,var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-sub{font-size:11px;color:var(--muted);letter-spacing:.6px;margin-top:1px}
+
+h2{font-size:26px;font-weight:700;margin-bottom:6px}
+.subtitle{color:var(--muted);font-size:13px;margin-bottom:28px}
+
+label{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.4px;display:block;margin-bottom:6px}
+input[type=text]{
+  width:100%;padding:13px 16px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  color:var(--text);font-size:14px;font-family:inherit;
+  outline:none;transition:border-color .2s,box-shadow .2s;
+  margin-bottom:18px;
+}
+input[type=text]:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-glow);
+}
+input[type=text]::placeholder{color:var(--muted)}
+
+.btn{
+  width:100%;padding:14px;border:none;border-radius:10px;
+  font-size:14px;font-weight:600;font-family:inherit;
+  cursor:pointer;transition:all .2s;letter-spacing:.3px;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;
+  box-shadow:0 4px 20px var(--accent-glow);
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 28px var(--accent-glow)}
+.btn-primary:active{transform:translateY(0)}
+.btn-ghost{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  color:var(--text);margin-top:10px;
+}
+.btn-ghost:hover{background:var(--border)}
+
+.divider{
+  display:flex;align-items:center;gap:12px;
+  margin:22px 0;color:var(--muted);font-size:12px;
+}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.toast{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-60px);
+  background:var(--red);color:#fff;
+  padding:11px 20px;border-radius:10px;font-size:13px;font-weight:500;
+  transition:transform .3s ease;z-index:999;white-space:nowrap;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{background:var(--green);color:#0d1a14}
+
+/* ── CHAT SCREEN ── */
+#chat-screen{
+  position:fixed;inset:0;z-index:10;
+  display:none;flex-direction:column;
+}
+#chat-screen.active{display:flex}
+
+/* header */
+.chat-header{
+  padding:0 24px;height:64px;
+  background:rgba(13,15,26,.95);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.room-info{display:flex;align-items:center;gap:12px}
+.room-avatar{
+  width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;box-shadow:0 0 14px var(--accent-glow);
+}
+.room-name{font-weight:600;font-size:15px}
+.room-id-badge{
+  font-size:11px;color:var(--accent2);
+  background:rgba(108,99,255,.12);
+  border:1px solid rgba(108,99,255,.25);
+  border-radius:6px;padding:2px 7px;cursor:pointer;
+  display:flex;align-items:center;gap:4px;user-select:none;
+  transition:background .2s;
+}
+.room-id-badge:hover{background:rgba(108,99,255,.22)}
+.online-dot{width:8px;height:8px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 6px var(--green);animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.header-right{display:flex;align-items:center;gap:10px}
+.btn-leave{
+  padding:7px 14px;border:1px solid rgba(255,107,107,.3);
+  background:rgba(255,107,107,.08);color:var(--red);
+  border-radius:8px;font-size:12px;font-weight:500;font-family:inherit;
+  cursor:pointer;transition:all .2s;
+}
+.btn-leave:hover{background:rgba(255,107,107,.18)}
+
+/* messages */
+.chat-body{
+  flex:1;overflow-y:auto;padding:20px 24px;
+  display:flex;flex-direction:column;gap:4px;
+  scroll-behavior:smooth;
+}
+.chat-body::-webkit-scrollbar{width:4px}
+.chat-body::-webkit-scrollbar-track{background:transparent}
+.chat-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* system / date label */
+.sys-msg{
+  text-align:center;font-size:11px;color:var(--muted);
+  margin:12px 0 4px;display:flex;align-items:center;gap:8px;
+}
+.sys-msg span{flex:1;height:1px;background:var(--border)}
+.sys-msg b{
+  background:rgba(108,99,255,.12);border:1px solid rgba(108,99,255,.2);
+  border-radius:20px;padding:3px 10px;color:var(--accent2);font-weight:500;
+}
+
+/* bubble */
+.bubble-row{
+  display:flex;align-items:flex-end;gap:8px;
+  animation:slideIn .25s ease both;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(8px)}}
+.bubble-row.mine{flex-direction:row-reverse}
+.avatar{
+  width:30px;height:30px;border-radius:8px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:#fff;
+}
+.bubble{
+  max-width:65%;padding:10px 14px;border-radius:16px;
+  line-height:1.5;font-size:14px;word-break:break-word;
+}
+.bubble-row:not(.mine) .bubble{
+  background:var(--surface2);border:1px solid var(--border);
+  border-bottom-left-radius:4px;
+}
+.bubble-row.mine .bubble{
+  background:linear-gradient(135deg,var(--accent),#7c73ff);
+  color:#fff;border-bottom-right-radius:4px;
+  box-shadow:0 2px 12px var(--accent-glow);
+}
+.bubble-meta{
+  font-size:10px;color:var(--muted);margin-top:3px;
+  display:flex;align-items:center;gap:4px;
+}
+.bubble-row.mine .bubble-meta{flex-direction:row-reverse}
+.bubble-name{color:var(--accent2);font-weight:500}
+
+/* input bar */
+.chat-footer{
+  padding:16px 24px;
+  background:rgba(13,15,26,.95);
+  backdrop-filter:blur(16px);
+  border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.msg-form{
+  display:flex;gap:10px;align-items:center;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:14px;padding:6px 6px 6px 16px;
+  transition:border-color .2s,box-shadow .2s;
+}
+.msg-form:focus-within{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-glow);
+}
+#msg-input{
+  flex:1;background:transparent;border:none;outline:none;
+  color:var(--text);font-size:14px;font-family:inherit;
+  padding:7px 0;
+}
+#msg-input::placeholder{color:var(--muted)}
+.send-btn{
+  width:40px;height:40px;border-radius:10px;border:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .2s;box-shadow:0 2px 10px var(--accent-glow);
+}
+.send-btn:hover{transform:scale(1.05)}
+.send-btn:active{transform:scale(.97)}
+.send-btn svg{width:18px;height:18px}
+
+/* color palette for avatars */
+.c0{background:#6c63ff}.c1{background:#22d3a5}.c2{background:#f59e0b}
+.c3{background:#ef4444}.c4{background:#3b82f6}.c5{background:#ec4899}
+.c6{background:#8b5cf6}.c7{background:#14b8a6}
+
+/* loader */
+.spinner{
+  width:18px;height:18px;border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .6s linear infinite;display:inline-block;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* copy hint */
+.copy-hint{
+  position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
+  background:rgba(34,211,165,.9);color:#0d1a14;
+  padding:8px 16px;border-radius:8px;font-size:12px;font-weight:600;
+  opacity:0;transition:opacity .3s;pointer-events:none;z-index:100;
+}
+.copy-hint.show{opacity:1}
+
+/* responsive */
+@media(max-width:540px){
+  .card{padding:28px 20px}
+  .chat-header{padding:0 16px}
+  .chat-body{padding:16px}
+  .chat-footer{padding:12px 16px}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- ── LOBBY SCREEN ── -->
+<div class="screen" id="lobby-screen">
+  <div class="card">
+    <div class="logo">
+      <div class="logo-icon">💬</div>
+      <div>
+        <div class="logo-text">NexusChat</div>
+        <div class="logo-sub">REAL-TIME ROOMS</div>
+      </div>
+    </div>
+
+    <h2>Welcome back</h2>
+    <p class="subtitle">Enter your name to get started</p>
+
+    <label for="username-input">YOUR NAME</label>
+    <input type="text" id="username-input" placeholder="e.g. Alex" maxlength="24" autocomplete="off"/>
+
+    <label for="room-name-input">ROOM NAME <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+    <input type="text" id="room-name-input" placeholder="e.g. Team Standup" maxlength="40" autocomplete="off"/>
+
+    <button class="btn btn-primary" id="create-btn" onclick="createRoom()">
+      ✦ &nbsp;Create a Room
+    </button>
+
+    <div class="divider">or join existing</div>
+
+    <label for="room-id-input">ROOM ID</label>
+    <input type="text" id="room-id-input" placeholder="e.g. A1B2C3D4" maxlength="8"
+           autocomplete="off" style="text-transform:uppercase;letter-spacing:2px;margin-bottom:0"/>
+    <button class="btn btn-ghost" id="join-btn" onclick="joinRoom()">
+      → &nbsp;Join Room
+    </button>
+  </div>
+</div>
+
+<!-- ── CHAT SCREEN ── -->
+<div id="chat-screen">
+  <header class="chat-header">
+    <div class="room-info">
+      <div class="room-avatar" id="room-avatar">💬</div>
+      <div>
+        <div class="room-name" id="room-name-label">Room</div>
+        <div class="room-id-badge" id="room-id-badge" onclick="copyRoomId()" title="Click to copy Room ID">
+          🔗 <span id="room-id-label">—</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="online-dot" id="online-dot"></div>
+      <button class="btn-leave" onclick="leaveRoom()">Leave</button>
+    </div>
+  </header>
+
+  <div class="chat-body" id="chat-body"></div>
+
+  <footer class="chat-footer">
+    <form class="msg-form" onsubmit="sendMessage(event)">
+      <input type="text" id="msg-input" placeholder="Type a message…" autocomplete="off" maxlength="500"/>
+      <button type="submit" class="send-btn" title="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </form>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="copy-hint" id="copy-hint">Room ID copied!</div>
+
+<script>
+const WS_URL = 'ws://' + location.host + '/chat-app/chat';
+let ws, myUsername, myRoomId, myRoomName;
+const colorMap = {};
+let colorIdx = 0;
+const COLORS = ['c0','c1','c2','c3','c4','c5','c6','c7'];
+
+function getColor(name) {
+  if (!colorMap[name]) colorMap[name] = COLORS[colorIdx++ % COLORS.length];
+  return colorMap[name];
+}
+
+function showToast(msg, ok=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (ok?' success':'');
+  setTimeout(()=>t.classList.add('show'),10);
+  setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+function setLoading(id, on) {
+  const btn = document.getElementById(id);
+  if (on) { btn.disabled=true; btn.innerHTML='<span class="spinner"></span>'; }
+  else { btn.disabled=false; }
+}
+
+function connectWS(onOpen) {
+  if (ws && ws.readyState===WebSocket.OPEN) { onOpen(); return; }
+  ws = new WebSocket(WS_URL);
+  ws.onopen = onOpen;
+  ws.onmessage = handleMessage;
+  ws.onclose = () => {
+    document.getElementById('online-dot').style.background='var(--red)';
+    showToast('Disconnected from server');
+  };
+  ws.onerror = () => showToast('Connection error – is Tomcat running?');
+}
+
+function handleMessage(e) {
+  const msg = JSON.parse(e.data);
+  switch(msg.type) {
+    case 'created':
+      myRoomId   = msg.roomId;
+      myRoomName = msg.roomName || msg.roomId;
+      setLoading('create-btn', false);
+      document.getElementById('create-btn').innerHTML='✦ &nbsp;Create a Room';
+      showChatScreen();
+      break;
+    case 'welcome':
+      if (!myRoomId) {
+        myRoomId   = msg.roomId;
+        myRoomName = msg.roomName || msg.roomId;
+        setLoading('join-btn', false);
+        document.getElementById('join-btn').innerHTML='→ &nbsp;Join Room';
+        showChatScreen();
+      }
+      break;
+    case 'join':
+      appendSystem('👋 ' + msg.username + ' joined');
+      break;
+    case 'leave':
+      appendSystem('👋 ' + msg.username + ' left');
+      break;
+    case 'message':
+      appendBubble(msg.username, msg.content, msg.username===myUsername);
+      break;
+    case 'error':
+      showToast('⚠ ' + msg.content);
+      setLoading('create-btn',false); setLoading('join-btn',false);
+      document.getElementById('create-btn').innerHTML='✦ &nbsp;Create a Room';
+      document.getElementById('join-btn').innerHTML='→ &nbsp;Join Room';
+      break;
+  }
+}
+
+function createRoom() {
+  const name = document.getElementById('username-input').value.trim();
+  const room = document.getElementById('room-name-input').value.trim();
+  if (!name) { showToast('Please enter your name first'); return; }
+  myUsername = name;
+  setLoading('create-btn', true);
+  connectWS(() => {
+    ws.send(JSON.stringify({type:'create', username:name, roomName:room}));
+  });
+}
+
+function joinRoom() {
+  const name   = document.getElementById('username-input').value.trim();
+  const roomId = document.getElementById('room-id-input').value.trim().toUpperCase();
+  if (!name)   { showToast('Please enter your name first'); return; }
+  if (!roomId) { showToast('Please enter a Room ID'); return; }
+  if (roomId.length!==8) { showToast('Room ID must be 8 characters'); return; }
+  myUsername = name;
+  setLoading('join-btn', true);
+  connectWS(() => {
+    ws.send(JSON.stringify({type:'join', username:name, roomId:roomId}));
+  });
+}
+
+function showChatScreen() {
+  document.getElementById('lobby-screen').style.display='none';
+  const cs = document.getElementById('chat-screen');
+  cs.classList.add('active');
+  document.getElementById('room-name-label').textContent = myRoomName;
+  document.getElementById('room-id-label').textContent   = myRoomId;
+  document.getElementById('msg-input').focus();
+  appendSystem('🔒 You are in <b>' + escHtml(myRoomName) + '</b> · Share the ID to invite others');
+}
+
+function sendMessage(e) {
+  e.preventDefault();
+  const inp = document.getElementById('msg-input');
+  const txt = inp.value.trim();
+  if (!txt || !ws || ws.readyState!==WebSocket.OPEN) return;
+  ws.send(JSON.stringify({type:'message', content:txt}));
+  inp.value='';
+}
+
+function leaveRoom() {
+  if (ws) ws.close();
+  myRoomId=null; myRoomName=null;
+  document.getElementById('chat-screen').classList.remove('active');
+  document.getElementById('lobby-screen').style.display='block';
+  document.getElementById('chat-body').innerHTML='';
+  document.getElementById('create-btn').innerHTML='✦ &nbsp;Create a Room';
+  document.getElementById('join-btn').innerHTML='→ &nbsp;Join Room';
+}
+
+function copyRoomId() {
+  navigator.clipboard.writeText(myRoomId).then(()=>{
+    const h = document.getElementById('copy-hint');
+    h.classList.add('show');
+    setTimeout(()=>h.classList.remove('show'),2000);
+  });
+}
+
+function appendSystem(html) {
+  const body = document.getElementById('chat-body');
+  const el = document.createElement('div');
+  el.className='sys-msg';
+  el.innerHTML='<span></span><b>'+html+'</b><span></span>';
+  body.appendChild(el);
+  body.scrollTop=body.scrollHeight;
+}
+
+function appendBubble(username, content, mine) {
+  const body  = document.getElementById('chat-body');
+  const color = getColor(username);
+  const initial = username.charAt(0).toUpperCase();
+  const time  = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+
+  const row = document.createElement('div');
+  row.className = 'bubble-row' + (mine?' mine':'');
+  row.innerHTML = `
+    <div class="avatar ${color}">${initial}</div>
+    <div>
+      <div class="bubble">${escHtml(content)}</div>
+      <div class="bubble-meta">
+        ${mine?'':('<span class="bubble-name">'+escHtml(username)+'</span>')}
+        <span>${time}</span>
+      </div>
+    </div>`;
+  body.appendChild(row);
+  body.scrollTop=body.scrollHeight;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Enter key support everywhere
+document.getElementById('username-input').addEventListener('keydown',e=>{if(e.key==='Enter')createRoom()});
+document.getElementById('room-id-input').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+document.getElementById('room-id-input').addEventListener('input',e=>{
+  e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+});
+</script>
+</body>
+</html>
